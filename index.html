@@ -1,43 +1,49 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ft_transcendence v19 Calculator</title>
-    
+    <title>ft_transcendence v21.2 — Architecture &amp; Score Studio</title>
+    <meta name="description" content="Plan your 42 ft_transcendence v21.2 project: mandatory 14pt + 5pt bonus tracker, multi-student co-assignment, live rule validator, analytics, and v21.2 README.md generator.">
+    <meta name="theme-color" content="#070a12">
+
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://ft-trans.netlify.app/">
-    <meta property="og:title" content="ft_transcendence v19 Calculator">
-    <meta property="og:description" content="Calculate your project score, assign team members, and generate summaries for 42's ft_transcendence.">
-    <meta property="og:image" content="https://ft-trans.netlify.app/preview.png">
+    <meta property="og:title" content="ft_transcendence v21.2 — Architecture & Score Studio">
+    <meta property="og:description" content="Interactive v21.2 module score calculator, multi-student workload planner, dependency validator, and README.md generator in English & French.">
+    <meta property="og:image" content="./preview.png">
 
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://ft-trans.netlify.app/">
-    <meta property="twitter:title" content="ft_transcendence v19 Calculator">
-    <meta property="twitter:description" content="Calculate your project score, assign team members, and generate summaries for 42's ft_transcendence.">
-    <meta property="twitter:image" content="https://ft-trans.netlify.app/preview.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ft_transcendence v21.2 — Architecture & Score Studio">
+    <meta name="twitter:description" content="Plan your 42 ft_transcendence v21.2 modules, multi-student ownership, bonus points, and team roles.">
 
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="style.css">
+    <!-- Inline geometric SVG favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='55%25' stop-color='%238b5cf6'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='36' height='36' rx='10' fill='url(%23g)'/%3E%3Cpath d='M10 22L16.5 11H19.5V22H10Z' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M20 18.5H25.5M23 11.5L26.5 15L23 18.5' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+    <!-- Fonts with instant system fallback -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Modular Design System -->
+    <link rel="stylesheet" href="./css/tokens.css">
+    <link rel="stylesheet" href="./css/base.css">
+    <link rel="stylesheet" href="./css/components.css">
+
+    <!-- Prevent theme flash before JS boots -->
+    <script>
+        (function () {
+            try {
+                var saved = JSON.parse(localStorage.getItem('ft_transcendence_v21_2_state') || 'null');
+                var theme = saved && saved.theme
+                    ? saved.theme
+                    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {}
+        })();
+    </script>
 </head>
 <body>
-    <header class="main-header">
-        <h1>ft_transcendence v19.0</h1>
-        <p class="subtitle">Score Calculator & Team Planner</p>
-        
-        <div class="header-actions">
-            <a href="https://github.com/asadiqui/ft_transcendence_score" target="_blank" class="github-star-btn">
-                <i class="fa-regular fa-star"></i> Star on GitHub
-            </a>
-            <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Dark Mode">
-                <i class="fa-solid fa-moon"></i>
-            </button>
-        </div>
-    </header>
-    
-    <div class="container">
-        <div id="app"></div>
-    </div>
-    <script src="script.js"></script>
+    <div id="app"></div>
+    <script type="module" src="./js/app.js"></script>
 </body>
 </html>
