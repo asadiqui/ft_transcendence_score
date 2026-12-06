@@ -5,7 +5,7 @@ A modern, bilingual (**English & French**) planning studio built for **42 Networ
 ## Key Features
 
 - **100% Adapted to Subject v21.2**
-  - All **10 categories & 55 official modules** (IV.1 Web through IV.10 Modules of Choice), plus support for adding multiple **Custom Major / Minor modules** with inline README justifications.
+  - All **10 categories & 55 official modules** (IV.1 Web through IV.10 Modules of Choice), including a single **Custom Major** and a single **Custom Minor** module with inline README justifications.
   - **Dual-tier Score Tracker:** Tracks **14 mandatory points** (Major = +2, Minor = +1), unlocks up to **+5 bonus points** (Chapter VII, max 19 pts), and highlights any extra points as a **Safety Buffer** for evaluation.
   - **Live Rule & Dependency Validator:** Automatically catches missing dependencies (e.g., Gaming/Stats/AI Opponent requiring a Web-based game, Advanced Chat requiring User Interaction), incompatibilities (**SSR vs. ICP Blockchain**), and framework double-counting — with one-click fixes.
   - **Required Team Roles (Chapter II.1.1):** Track `PO`, `PM`, `Tech Lead`, and `Developer` coverage across 4–5 person teams.

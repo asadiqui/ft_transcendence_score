@@ -1388,8 +1388,7 @@ export const CATEGORIES = [
         icon: 'catChoice',
         accent: '#a855f7',
         title: { en: 'Modules of Choice', fr: 'Modules au Choix' },
-        subtitle: { en: 'Custom high-value modules justified in your README.md', fr: 'Modules personnalisés à forte valeur justifiés dans le README.md' },
-        allowCustomAdd: true,
+        subtitle: { en: 'Single custom Major & single custom Minor justified in your README.md', fr: 'Un seul Majeur et un seul Mineur personnalisés justifiés dans le README.md' },
         modules: [
             {
                 id: 'custom-major-1',

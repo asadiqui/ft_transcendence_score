@@ -5,36 +5,8 @@ export function getPoints(type) {
     return type === 'Major' ? 2 : 1;
 }
 
-export function getAllCategoriesWithCustom(state) {
-    return CATEGORIES.map(cat => {
-        if (!cat.allowCustomAdd) return cat;
-        const extraCustoms = (state.extraCustomModules || []).map(cm => ({
-            id: cm.id,
-            type: cm.type,
-            isCustom: true,
-            isRemovable: true,
-            title: {
-                en: cm.type === 'Major' ? 'Custom Major Module' : 'Custom Minor Module',
-                fr: cm.type === 'Major' ? 'Module Majeur Personnalisé' : 'Module Mineur Personnalisé'
-            },
-            desc: {
-                en: cm.type === 'Major'
-                    ? 'Additional custom Major module. Requires full README.md justification.'
-                    : 'Additional custom Minor module. Requires README.md justification.',
-                fr: cm.type === 'Major'
-                    ? 'Module Majeur personnalisé additionnel. Justification complète README.md requise.'
-                    : 'Module Mineur personnalisé additionnel. Justification README.md requise.'
-            },
-            details: {
-                en: ['Provide clear justification in README.md: technical complexity, challenges solved, and project value.'],
-                fr: ['Fournir une justification claire dans le README.md : complexité technique, défis et valeur ajoutée.']
-            }
-        }));
-        return {
-            ...cat,
-            modules: [...cat.modules, ...extraCustoms]
-        };
-    });
+export function getAllCategoriesWithCustom() {
+    return CATEGORIES;
 }
 
 export function buildModuleIndex(state) {
@@ -278,6 +250,52 @@ export function evaluatePlan(state, lang = 'en') {
 
     // Mandatory checklist completion
     const mandatoryDoneCount = MANDATORY_CHECKLIST.filter(item => state.mandatoryChecks?.[item.id]?.done).length;
+    const mandatoryTotalCount = MANDATORY_CHECKLIST.length;
+
+    // Comprehensive v21.2 Readiness & Rule Validation
+    const isTeamSizeValid = state.students.length === 4 || state.students.length === 5;
+    const hasSelectedModules = selectedIds.length > 0;
+    const readinessChecks = [
+        {
+            id: 'mandatoryPts',
+            pass: isMandatoryValidated,
+            label: t(lang, 'analytics.readinessChecks.mandatoryPts'),
+            detail: `${mandatoryPoints}/${MANDATORY_TARGET}`
+        },
+        {
+            id: 'noConflicts',
+            pass: hasSelectedModules && hardAlertCount === 0,
+            label: t(lang, 'analytics.readinessChecks.noConflicts'),
+            detail: hasSelectedModules ? `${hardAlertCount}` : '—'
+        },
+        {
+            id: 'rolesCovered',
+            pass: isTeamSizeValid && missingRoles.length === 0,
+            label: t(lang, 'analytics.readinessChecks.rolesCovered'),
+            detail: missingRoles.length === 0 ? 'PO · PM · TL' : missingRoles.map(r => r.code).join(', ')
+        },
+        {
+            id: 'allAssigned',
+            pass: hasSelectedModules && unassignedCount === 0,
+            label: t(lang, 'analytics.readinessChecks.allAssigned'),
+            detail: `${selectedIds.length - unassignedCount}/${selectedIds.length}`
+        },
+        {
+            id: 'everyoneActive',
+            pass: isTeamSizeValid && activeStudentsCount === state.students.length,
+            label: t(lang, 'analytics.readinessChecks.everyoneActive'),
+            detail: `${activeStudentsCount}/${state.students.length}`
+        },
+        {
+            id: 'checklistProgress',
+            pass: mandatoryDoneCount === mandatoryTotalCount,
+            label: t(lang, 'analytics.readinessChecks.checklistProgress'),
+            detail: `${mandatoryDoneCount}/${mandatoryTotalCount}`
+        }
+    ];
+    const passedRulesCount = readinessChecks.filter(c => c.pass).length;
+    const totalRulesCount = readinessChecks.length;
+    const allRulesSatisfied = passedRulesCount === totalRulesCount;
 
     return {
         categories,
@@ -301,12 +319,17 @@ export function evaluatePlan(state, lang = 'en') {
         alertsByModule,
         hardAlertCount,
         missingRoles,
+        isTeamSizeValid,
+        readinessChecks,
+        passedRulesCount,
+        totalRulesCount,
+        allRulesSatisfied,
         avgEff,
         maxEff,
         minEff,
         workloadSpread,
         activeStudentsCount,
         mandatoryDoneCount,
-        mandatoryTotalCount: MANDATORY_CHECKLIST.length
+        mandatoryTotalCount
     };
 }
