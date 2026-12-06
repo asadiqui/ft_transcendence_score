@@ -15,7 +15,11 @@ function detectInitialTheme() {
     return 'dark';
 }
 
+export const MIN_TEAM_SIZE = 4;
+export const MAX_TEAM_SIZE = 5;
+
 export function createDefaultStudents(count = 5) {
+    const safeCount = count === MIN_TEAM_SIZE ? MIN_TEAM_SIZE : MAX_TEAM_SIZE;
     const rolePresets = [
         ['po', 'dev'],
         ['pm', 'dev'],
@@ -23,12 +27,37 @@ export function createDefaultStudents(count = 5) {
         ['dev'],
         ['dev']
     ];
-    return Array.from({ length: count }, (_, idx) => ({
+    return Array.from({ length: safeCount }, (_, idx) => ({
         id: `s${idx + 1}`,
         name: '', // Empty => localized default "Student N" / "Étudiant N" until user enters custom name
         colorId: STUDENT_COLORS[idx % STUDENT_COLORS.length].id,
         roles: rolePresets[idx] ? [...rolePresets[idx]] : ['dev']
     }));
+}
+
+export function normalizeStudents(list) {
+    if (!Array.isArray(list) || list.length === 0) {
+        return createDefaultStudents(MAX_TEAM_SIZE);
+    }
+    const trimmed = list.slice(0, MAX_TEAM_SIZE).map((s, idx) => ({
+        id: String(s.id || `s${idx + 1}`),
+        name: typeof s.name === 'string' ? s.name : '',
+        colorId: STUDENT_COLORS.some(c => c.id === s.colorId) ? s.colorId : STUDENT_COLORS[idx % STUDENT_COLORS.length].id,
+        roles: Array.isArray(s.roles) && s.roles.length > 0 ? s.roles : ['dev']
+    }));
+    if (trimmed.length < MIN_TEAM_SIZE) {
+        const defaults = createDefaultStudents(MIN_TEAM_SIZE);
+        const existingIds = new Set(trimmed.map(s => s.id));
+        for (let i = trimmed.length; i < MIN_TEAM_SIZE; i++) {
+            let candidateId = defaults[i].id;
+            while (existingIds.has(candidateId)) {
+                candidateId = `s${i + 1}_${Date.now().toString(36)}`;
+            }
+            existingIds.add(candidateId);
+            trimmed.push({ ...defaults[i], id: candidateId });
+        }
+    }
+    return trimmed;
 }
 
 export function createInitialState() {
@@ -41,7 +70,6 @@ export function createInitialState() {
         students: createDefaultStudents(5),
         selections: {}, // { [moduleId]: string[] (studentIds) }
         customMeta: {}, // { [moduleId]: { title: string, justification: string } }
-        extraCustomModules: [], // [{ id: string, type: 'Major' | 'Minor' }]
         mandatoryChecks: {}, // { [itemId]: { done: boolean, owners: string[] } }
         ui: {
             activeTab: 'modules', // 'modules' | 'analytics' | 'mandatory' | 'templates'
@@ -92,7 +120,6 @@ export function encodeSharePayload(state) {
         })),
         sel: state.selections || {},
         cm: state.customMeta || {},
-        ex: state.extraCustomModules || [],
         mc: state.mandatoryChecks || {}
     };
     const json = JSON.stringify(payload);
@@ -114,15 +141,14 @@ export function decodeSharePayload(encoded) {
         if (!data || !Array.isArray(data.st)) return null;
         return {
             projectName: typeof data.p === 'string' ? data.p : '',
-            students: data.st.map((s, idx) => ({
+            students: normalizeStudents(data.st.map((s, idx) => ({
                 id: String(s.i || `s${idx + 1}`),
                 name: typeof s.n === 'string' ? s.n : '',
                 colorId: STUDENT_COLORS.some(c => c.id === s.c) ? s.c : STUDENT_COLORS[idx % STUDENT_COLORS.length].id,
                 roles: Array.isArray(s.r) ? s.r : ['dev']
-            })),
+            }))),
             selections: (data.sel && typeof data.sel === 'object') ? data.sel : {},
             customMeta: (data.cm && typeof data.cm === 'object') ? data.cm : {},
-            extraCustomModules: Array.isArray(data.ex) ? data.ex : [],
             mandatoryChecks: (data.mc && typeof data.mc === 'object') ? data.mc : {}
         };
     } catch {
@@ -168,12 +194,9 @@ export function loadStateFromStorage() {
                     theme: parsed.theme || base.theme,
                     projectName: parsed.projectName || '',
                     hasCompletedOnboarding: Boolean(parsed.hasCompletedOnboarding),
-                    students: Array.isArray(parsed.students) && parsed.students.length > 0
-                        ? parsed.students
-                        : base.students,
+                    students: normalizeStudents(parsed.students),
                     selections: parsed.selections || {},
                     customMeta: parsed.customMeta || {},
-                    extraCustomModules: Array.isArray(parsed.extraCustomModules) ? parsed.extraCustomModules : [],
                     mandatoryChecks: parsed.mandatoryChecks || {},
                     ui: {
                         ...base.ui,
@@ -210,7 +233,6 @@ export function saveStateToStorage(state) {
             students: state.students,
             selections: state.selections,
             customMeta: state.customMeta,
-            extraCustomModules: state.extraCustomModules,
             mandatoryChecks: state.mandatoryChecks,
             expandedCategories: state.ui.expandedCategories
         };
@@ -226,7 +248,6 @@ export function exportPlanJson(state) {
         students: state.students,
         selections: state.selections,
         customMeta: state.customMeta,
-        extraCustomModules: state.extraCustomModules,
         mandatoryChecks: state.mandatoryChecks
     }, null, 2);
 }
@@ -238,15 +259,9 @@ export function parseImportedJson(rawText) {
     }
     return {
         projectName: typeof data.projectName === 'string' ? data.projectName : '',
-        students: data.students.map((s, idx) => ({
-            id: String(s.id || `s${idx + 1}`),
-            name: typeof s.name === 'string' ? s.name : '',
-            colorId: STUDENT_COLORS.some(c => c.id === s.colorId) ? s.colorId : STUDENT_COLORS[idx % STUDENT_COLORS.length].id,
-            roles: Array.isArray(s.roles) ? s.roles : ['dev']
-        })),
+        students: normalizeStudents(data.students),
         selections: data.selections || {},
         customMeta: data.customMeta || {},
-        extraCustomModules: Array.isArray(data.extraCustomModules) ? data.extraCustomModules : [],
         mandatoryChecks: data.mandatoryChecks || {}
     };
 }

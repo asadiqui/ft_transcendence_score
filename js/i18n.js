@@ -20,9 +20,10 @@ export const TRANSLATIONS = {
             collapseAll: 'Collapse all',
             reset: 'Reset Plan',
             resetConfirm: 'Clear all selected modules and assignments? Your team roster will be preserved.',
-            addCustomMajor: '+ Custom Major (+2)',
-            addCustomMinor: '+ Custom Minor (+1)',
             clearFilters: 'Clear filters',
+            starRepo: 'Star',
+            starRepoTitle: 'Star this repository on GitHub',
+            starOnGithub: 'Star on GitHub',
             close: 'Close',
             save: 'Save Changes',
             cancel: 'Cancel',
@@ -54,6 +55,13 @@ export const TRANSLATIONS = {
             healthTitle: 'Rule Validator',
             healthClear: 'All v21.2 rules satisfied',
             healthIssues: '{n} rule alert(s)',
+            healthPending: '{passed}/{total} rules satisfied',
+            healthReadyNote: '✓ {passed}/{total} checks · Ready for defense',
+            healthNeedPts: 'Need {n} more mandatory pts',
+            healthUnassigned: '{n} selected module(s) unassigned',
+            healthInactive: '{n} member(s) have no modules',
+            healthChecklist: 'Mandatory checklist: {done}/{total}',
+            healthFixHint: 'Click to view & fix alerts',
             pointsUnit: 'pts',
             ptUnit: 'pt'
         },
@@ -61,14 +69,13 @@ export const TRANSLATIONS = {
             title: 'Project Team',
             subtitle: 'Click a member to filter modules, or assign multiple members to any feature.',
             editTeam: 'Edit Team',
-            addMember: 'Add Member',
             memberCount: '{n} members',
             defaultStudent: 'Student {n}',
             namePlaceholder: 'Name or 42 login (e.g. aabouriz)',
             rolesLabel: 'v21.2 Required Roles',
             roleCoverageOk: 'All required roles assigned (PO, PM, Tech Lead)',
             roleCoverageMissing: 'Missing required v21.2 role(s): {roles}',
-            teamSizeHint: 'v21.2 recommends a team of 4–5 students (1 person may hold multiple roles in a 4-person team).',
+            teamSizeHint: 'v21.2 strictly requires a team of 4 or 5 students (1 person may hold multiple roles in a 4-person team).',
             modulesCount: '{n} mod.',
             sharedBadge: 'shared',
             soloBadge: 'solo',
@@ -86,10 +93,8 @@ export const TRANSLATIONS = {
             teamSize: 'Team Size',
             size4: '4 Students',
             size5: '5 Students',
-            customSize: 'Custom',
             startBtn: 'Start Planning',
-            skipBtn: 'Skip & use default names (Student 1–5)',
-            tip: 'Tip: You can assign multiple students to the same module and edit names or roles anytime.'
+            skipBtn: 'Skip & use default names (Student 1–5)'
         },
         filters: {
             all: 'All',
@@ -116,7 +121,6 @@ export const TRANSLATIONS = {
             customTitlePlaceholder: 'e.g. WebRTC Live Voice & Video Rooms',
             customJustifyLabel: 'README.md Justification (Required by v21.2)',
             customJustifyPlaceholder: 'Why you chose it, technical challenges addressed, value added, and why it merits these points…',
-            removeCustom: 'Remove custom module',
             assignTooltip: 'Toggle {name} on this module'
         },
         warnings: {
@@ -210,7 +214,8 @@ export const TRANSLATIONS = {
         },
         footer: {
             tagline: 'ft_transcendence v21.2 Architecture & Score Studio',
-            note: 'Built for 42 Network teams · Not affiliated with 42 Network · Autosaves locally in your browser'
+            note: 'Built for 42 Network teams · Not affiliated with 42 Network · Autosaves locally in your browser',
+            madeBy: 'Built by'
         }
     },
     fr: {
@@ -232,9 +237,10 @@ export const TRANSLATIONS = {
             collapseAll: 'Tout replier',
             reset: 'Réinitialiser',
             resetConfirm: 'Effacer tous les modules sélectionnés et leurs assignations ? Votre équipe sera conservée.',
-            addCustomMajor: '+ Majeur Perso (+2)',
-            addCustomMinor: '+ Mineur Perso (+1)',
             clearFilters: 'Effacer filtres',
+            starRepo: 'Étoiler',
+            starRepoTitle: 'Mettre une étoile au dépôt sur GitHub',
+            starOnGithub: 'Étoiler sur GitHub',
             close: 'Fermer',
             save: 'Enregistrer',
             cancel: 'Annuler',
@@ -266,6 +272,13 @@ export const TRANSLATIONS = {
             healthTitle: 'Validateur v21.2',
             healthClear: 'Toutes les règles v21.2 respectées',
             healthIssues: '{n} alerte(s) de règle',
+            healthPending: '{passed}/{total} règles respectées',
+            healthReadyNote: '✓ {passed}/{total} critères · Prêt pour la soutenance',
+            healthNeedPts: 'Encore {n} pts obligatoires requis',
+            healthUnassigned: '{n} module(s) non assigné(s)',
+            healthInactive: '{n} membre(s) sans module',
+            healthChecklist: 'Checklist obligatoire : {done}/{total}',
+            healthFixHint: 'Cliquer pour voir et corriger',
             pointsUnit: 'pts',
             ptUnit: 'pt'
         },
@@ -273,14 +286,13 @@ export const TRANSLATIONS = {
             title: 'Équipe Projet',
             subtitle: 'Cliquez sur un membre pour filtrer ses modules, ou assignez plusieurs membres à une même fonctionnalité.',
             editTeam: 'Gérer l’équipe',
-            addMember: 'Ajouter un membre',
             memberCount: '{n} membres',
             defaultStudent: 'Étudiant {n}',
             namePlaceholder: 'Prénom ou login 42 (ex. aabouriz)',
             rolesLabel: 'Rôles requis v21.2',
             roleCoverageOk: 'Tous les rôles requis sont attribués (PO, PM, Tech Lead)',
             roleCoverageMissing: 'Rôle(s) v21.2 manquant(s) : {roles}',
-            teamSizeHint: 'Le sujet v21.2 prévoit une équipe de 4 à 5 étudiants (un membre peut cumuler des rôles à 4).',
+            teamSizeHint: 'Le sujet v21.2 impose strictement une équipe de 4 ou 5 étudiants (un membre peut cumuler des rôles à 4).',
             modulesCount: '{n} mod.',
             sharedBadge: 'partagé',
             soloBadge: 'solo',
@@ -298,10 +310,8 @@ export const TRANSLATIONS = {
             teamSize: 'Taille de l’équipe',
             size4: '4 Étudiants',
             size5: '5 Étudiants',
-            customSize: 'Libre',
             startBtn: 'Commencer la planification',
-            skipBtn: 'Passer et garder les noms par défaut (Étudiant 1–5)',
-            tip: 'Astuce : Vous pouvez assigner plusieurs étudiants sur un même module et modifier les noms ou rôles à tout moment.'
+            skipBtn: 'Passer et garder les noms par défaut (Étudiant 1–5)'
         },
         filters: {
             all: 'Tous',
@@ -328,7 +338,6 @@ export const TRANSLATIONS = {
             customTitlePlaceholder: 'ex. Salons Audio/Vidéo WebRTC en direct',
             customJustifyLabel: 'Justification README.md (Exigée par v21.2)',
             customJustifyPlaceholder: 'Pourquoi ce choix, défis techniques résolus, valeur ajoutée et justification des points…',
-            removeCustom: 'Supprimer ce module perso',
             assignTooltip: 'Assigner / retirer {name} sur ce module'
         },
         warnings: {
@@ -422,7 +431,8 @@ export const TRANSLATIONS = {
         },
         footer: {
             tagline: 'Studio d’Architecture & Score ft_transcendence v21.2',
-            note: 'Conçu pour les équipes 42 Network · Non affilié à 42 Network · Sauvegarde automatique locale'
+            note: 'Conçu pour les équipes 42 Network · Non affilié à 42 Network · Sauvegarde automatique locale',
+            madeBy: 'Créé par'
         }
     }
 };

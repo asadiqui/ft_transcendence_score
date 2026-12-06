@@ -20,6 +20,9 @@ import {
     loadStateFromStorage,
     saveStateToStorage,
     createDefaultStudents,
+    normalizeStudents,
+    MIN_TEAM_SIZE,
+    MAX_TEAM_SIZE,
     encodeSharePayload,
     exportPlanJson,
     parseImportedJson
@@ -27,6 +30,12 @@ import {
 import { generateTeamSummary, generateV21Readme } from './exporter.js';
 import { renderScoreGauge, renderWorkloadChart, renderCategoryChart, getColorObj } from './charts.js';
 import { launchConfetti } from './confetti.js';
+
+const GITHUB_REPO_URL = 'https://github.com/asadiqui/ft_transcendence_score';
+const CREATORS = [
+    { name: 'Abdellah Sadiqui', linkedin: 'https://www.linkedin.com/in/asadiqui/' },
+    { name: 'Ayman Abourizq', linkedin: 'https://www.linkedin.com/in/ayman-abourizq/' }
+];
 
 // --- SECURITY HELPER ---
 function escapeHtml(str) {
@@ -121,11 +130,19 @@ function commitAndRender(checkScoreMilestone = false) {
     renderApp(ev);
 }
 
+function maybeExpandCustomModule(moduleId) {
+    const mod = evaluatePlan(state, state.lang).modIndex.get(moduleId);
+    if (mod?.isCustom && !state.ui.expandedModules.includes(moduleId)) {
+        state.ui.expandedModules.push(moduleId);
+    }
+}
+
 function toggleModuleSelected(moduleId) {
     if (moduleId in state.selections) {
         delete state.selections[moduleId];
     } else {
         state.selections[moduleId] = [];
+        maybeExpandCustomModule(moduleId);
     }
     commitAndRender(true);
 }
@@ -135,6 +152,7 @@ function toggleStudentOnModule(moduleId, studentId) {
     if (!Array.isArray(current)) {
         // Select module & assign this student
         state.selections[moduleId] = [studentId];
+        maybeExpandCustomModule(moduleId);
     } else if (current.includes(studentId)) {
         const next = current.filter(id => id !== studentId);
         if (next.length === 0) {
@@ -147,27 +165,6 @@ function toggleStudentOnModule(moduleId, studentId) {
         state.selections[moduleId] = [...current, studentId];
     }
     commitAndRender(true);
-}
-
-function addCustomModule(type) {
-    const id = `custom-${type.toLowerCase()}-${Date.now().toString(36)}`;
-    state.extraCustomModules.push({ id, type });
-    state.selections[id] = [];
-    if (!state.ui.expandedModules.includes(id)) {
-        state.ui.expandedModules.push(id);
-    }
-    if (!state.ui.expandedCategories.includes('choice')) {
-        state.ui.expandedCategories.push('choice');
-    }
-    commitAndRender(true);
-}
-
-function removeCustomModule(id) {
-    state.extraCustomModules = state.extraCustomModules.filter(m => m.id !== id);
-    delete state.selections[id];
-    delete state.customMeta[id];
-    state.ui.expandedModules = state.ui.expandedModules.filter(mid => mid !== id);
-    commitAndRender(false);
 }
 
 function applyAlertAction(actionType, moduleId) {
@@ -206,9 +203,9 @@ function openTeamModal(mode = 'team') {
 }
 
 function saveTeamDraft() {
-    if (teamDraft.length === 0) return;
-    const validIds = new Set(teamDraft.map(s => s.id));
-    state.students = teamDraft.map(s => ({
+    const normalized = normalizeStudents(teamDraft);
+    const validIds = new Set(normalized.map(s => s.id));
+    state.students = normalized.map(s => ({
         ...s,
         name: (s.name || '').trim()
     }));
@@ -275,7 +272,7 @@ function getFilteredCategories(ev) {
         });
 
         return { ...cat, filteredMods };
-    }).filter(cat => cat.filteredMods.length > 0 || (cat.allowCustomAdd && !q && fType === 'all' && !fStudent));
+    }).filter(cat => cat.filteredMods.length > 0);
 }
 
 // --- RENDER HELPERS ---
@@ -330,13 +327,24 @@ function renderTopbar(ev) {
                     <div class="topbar-actions">
                         <span id="mini-score-pill" class="mini-score-pill ${miniPillVisible ? 'visible' : ''} ${ev.isMandatoryValidated ? 'validated' : ''}">
                             ${ev.isMandatoryValidated ? icon('checkCircle') : ''}
-                            ${miniScoreText} ${t(lang, 'score.pointsUnit')}
+                            <span class="mini-score-text">${miniScoreText} ${t(lang, 'score.pointsUnit')}</span>
                         </span>
 
                         <button class="avatar-stack-btn" data-action="open-team" title="${t(lang, 'team.editTeam')}">
                             <span class="avatar-stack">${miniAvatars}</span>
                             <span class="avatar-stack-label">${t(lang, 'actions.team')}</span>
                         </button>
+
+                        <a class="btn btn-secondary github-star-btn"
+                            href="${GITHUB_REPO_URL}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="${escapeHtml(t(lang, 'actions.starRepoTitle'))}"
+                            aria-label="${escapeHtml(t(lang, 'actions.starRepoTitle'))}">
+                            ${icon('github', 'gh-icon')}
+                            ${icon('star', 'star-icon')}
+                            <span class="github-star-label">${t(lang, 'actions.starRepo')}</span>
+                        </a>
 
                         <div class="lang-switch" role="group" aria-label="Language">
                             <button class="lang-btn ${lang === 'en' ? 'active' : ''}" data-action="set-lang" data-lang="en">EN</button>
@@ -382,6 +390,40 @@ function renderScoreBento(ev) {
     const bonusStatusText = !ev.isMandatoryValidated
         ? t(lang, 'score.bonusLocked')
         : (ev.bonusPoints >= BONUS_MAX ? t(lang, 'score.bonusMaxed') : t(lang, 'score.bonusUnlocked'));
+
+    const isRuleError = ev.hardAlertCount > 0;
+    const isRuleValid = ev.allRulesSatisfied;
+    const healthBorder = isRuleError
+        ? 'var(--danger-border)'
+        : (isRuleValid ? 'var(--success-border)' : 'var(--warning-border)');
+    const healthColor = isRuleError
+        ? 'var(--danger-text)'
+        : (isRuleValid ? 'var(--success-text)' : 'var(--warning-text)');
+    const healthIcon = isRuleError
+        ? 'alertOctagon'
+        : (isRuleValid ? 'checkCircle' : 'alertTriangle');
+    const healthHeadline = isRuleError
+        ? t(lang, 'score.healthIssues', { n: ev.hardAlertCount })
+        : (isRuleValid
+            ? t(lang, 'score.healthClear')
+            : t(lang, 'score.healthPending', { passed: ev.passedRulesCount, total: ev.totalRulesCount }));
+
+    let healthFooterNote = '';
+    if (isRuleError) {
+        healthFooterNote = t(lang, 'score.healthFixHint');
+    } else if (isRuleValid) {
+        healthFooterNote = t(lang, 'score.healthReadyNote', { passed: ev.passedRulesCount, total: ev.totalRulesCount });
+    } else if (ev.missingRoles.length > 0) {
+        healthFooterNote = t(lang, 'team.roleCoverageMissing', { roles: ev.missingRoles.map(r => r.code).join(', ') });
+    } else if (!ev.isMandatoryValidated) {
+        healthFooterNote = t(lang, 'score.healthNeedPts', { n: ev.remainingForMandatory });
+    } else if (ev.unassignedCount > 0) {
+        healthFooterNote = t(lang, 'score.healthUnassigned', { n: ev.unassignedCount });
+    } else if (ev.activeStudentsCount < state.students.length) {
+        healthFooterNote = t(lang, 'score.healthInactive', { n: state.students.length - ev.activeStudentsCount });
+    } else {
+        healthFooterNote = t(lang, 'score.healthChecklist', { done: ev.mandatoryDoneCount, total: ev.mandatoryTotalCount });
+    }
 
     return `
         <section id="score-bento-hero" class="score-bento animate-in">
@@ -447,27 +489,23 @@ function renderScoreBento(ev) {
             </div>
 
             <!-- Card 4: Live v21.2 Rule Validator -->
-            <div class="bento-card" style="border-color:${ev.hardAlertCount > 0 ? 'var(--danger-border)' : 'var(--border-subtle)'};">
+            <div class="bento-card" style="border-color:${healthBorder};">
                 <button class="health-btn" data-action="focus-alerts">
                     <div>
                         <div class="bento-label">
                             <span>${t(lang, 'score.healthTitle')}</span>
-                            <span style="color:${ev.hardAlertCount > 0 ? 'var(--danger-text)' : 'var(--success-text)'};">
-                                ${icon(ev.hardAlertCount > 0 ? 'alertOctagon' : 'checkCircle')}
+                            <span style="color:${healthColor};">
+                                ${icon(healthIcon)}
                             </span>
                         </div>
                         <div class="bento-value-row" style="margin-bottom:0.3rem;">
-                            <span class="bento-big" style="font-size:1.25rem;color:${ev.hardAlertCount > 0 ? 'var(--danger-text)' : 'var(--success-text)'};">
-                                ${ev.hardAlertCount > 0
-                                    ? t(lang, 'score.healthIssues', { n: ev.hardAlertCount })
-                                    : t(lang, 'score.healthClear')}
+                            <span class="bento-big" style="font-size:1.18rem;color:${healthColor};">
+                                ${escapeHtml(healthHeadline)}
                             </span>
                         </div>
                     </div>
                     <div class="bento-footer-note" style="margin-top:0.4rem;">
-                        <span>${ev.missingRoles.length === 0
-                            ? '✓ PO · PM · Tech Lead'
-                            : t(lang, 'team.roleCoverageMissing', { roles: ev.missingRoles.map(r => r.code).join(', ') })}</span>
+                        <span>${escapeHtml(healthFooterNote)}</span>
                     </div>
                 </button>
             </div>
@@ -675,13 +713,6 @@ function renderModuleCard(mod, ev) {
                             data-module-id="${escapeHtml(mod.id)}"
                             placeholder="${escapeHtml(t(lang, 'moduleCard.customJustifyPlaceholder'))}">${escapeHtml(customMeta.justification || '')}</textarea>
                     </div>
-                    ${mod.isRemovable ? `
-                        <div>
-                            <button class="btn btn-danger-soft btn-sm" data-action="remove-custom" data-module-id="${escapeHtml(mod.id)}">
-                                ${icon('trash')} ${t(lang, 'moduleCard.removeCustom')}
-                            </button>
-                        </div>
-                    ` : ''}
                 </div>
             ` : ''}
         </div>
@@ -783,16 +814,6 @@ function renderCategoriesStack(ev) {
                     <div class="modules-list">
                         ${cat.filteredMods.map(mod => renderModuleCard(mod, ev)).join('')}
                     </div>
-                    ${cat.allowCustomAdd ? `
-                        <div class="custom-add-footer">
-                            <button class="btn btn-secondary btn-sm" data-action="add-custom" data-custom-type="Major">
-                                ${icon('plus')} ${t(lang, 'actions.addCustomMajor')}
-                            </button>
-                            <button class="btn btn-secondary btn-sm" data-action="add-custom" data-custom-type="Minor">
-                                ${icon('plus')} ${t(lang, 'actions.addCustomMinor')}
-                            </button>
-                        </div>
-                    ` : ''}
                 ` : ''}
             </section>
         `;
@@ -930,14 +951,7 @@ function renderAnalyticsView(ev) {
         ? t(lang, 'analytics.balanceEmpty')
         : (ev.workloadSpread <= 2.5 ? t(lang, 'analytics.balanceEven') : t(lang, 'analytics.balanceSkewed'));
 
-    const checks = [
-        { pass: ev.isMandatoryValidated, label: t(lang, 'analytics.readinessChecks.mandatoryPts'), detail: `${ev.mandatoryPoints}/${MANDATORY_TARGET}` },
-        { pass: ev.hardAlertCount === 0, label: t(lang, 'analytics.readinessChecks.noConflicts'), detail: `${ev.hardAlertCount}` },
-        { pass: ev.missingRoles.length === 0, label: t(lang, 'analytics.readinessChecks.rolesCovered'), detail: ev.missingRoles.length === 0 ? 'PO · PM · TL' : ev.missingRoles.map(r => r.code).join(', ') },
-        { pass: ev.selectedCount > 0 && ev.unassignedCount === 0, label: t(lang, 'analytics.readinessChecks.allAssigned'), detail: `${ev.selectedCount - ev.unassignedCount}/${ev.selectedCount}` },
-        { pass: ev.activeStudentsCount === state.students.length && state.students.length > 0, label: t(lang, 'analytics.readinessChecks.everyoneActive'), detail: `${ev.activeStudentsCount}/${state.students.length}` },
-        { pass: ev.mandatoryDoneCount === ev.mandatoryTotalCount, label: t(lang, 'analytics.readinessChecks.checklistProgress'), detail: `${ev.mandatoryDoneCount}/${ev.mandatoryTotalCount}` }
-    ];
+    const checks = ev.readinessChecks;
 
     return `
         <div class="section-hero animate-in">
@@ -983,7 +997,7 @@ function renderAnalyticsView(ev) {
             </div>
         </div>
 
-        <div class="chart-card animate-in">
+        <div id="readiness-audit-card" class="chart-card animate-in">
             <h3>${t(lang, 'analytics.roleAuditTitle')}</h3>
             <p class="chart-sub">${t(lang, 'subjectTag')}</p>
             <div class="readiness-grid">
@@ -1031,10 +1045,11 @@ function renderMandatoryView(ev) {
                             <button class="student-assign-btn ${active ? 'active' : ''}"
                                 style="--s-hex:${col.hex};height:25px;min-width:25px;font-size:0.66rem;"
                                 title="${escapeHtml(name)}"
+                                aria-pressed="${active ? 'true' : 'false'}"
                                 data-action="toggle-mandatory-owner"
                                 data-item-id="${item.id}"
                                 data-student-id="${escapeHtml(student.id)}">
-                                <span class="s-swatch" style="background:${col.hex};width:7px;height:7px;"></span>
+                                ${active ? icon('check', 's-check-icon') : `<span class="s-swatch" style="background:${col.hex};width:7px;height:7px;"></span>`}
                                 <span>${escapeHtml(name)}</span>
                             </button>
                         `;
@@ -1168,9 +1183,6 @@ function renderTeamModalHtml(isOnboarding) {
                             <button class="btn btn-sm ${teamDraft.length === 5 ? 'btn-primary' : 'btn-secondary'}" data-action="set-team-size" data-size="5">
                                 ${t(lang, 'onboarding.size5')}
                             </button>
-                            <button class="btn btn-secondary btn-sm" data-action="draft-add-member" ${teamDraft.length >= 8 ? 'disabled' : ''}>
-                                ${icon('userPlus')} ${t(lang, 'team.addMember')}
-                            </button>
                         </div>
                         <span class="role-coverage-pill ${missing.length === 0 ? 'ok' : 'warn'}">
                             ${icon(missing.length === 0 ? 'checkCircle' : 'alertTriangle')}
@@ -1197,7 +1209,7 @@ function renderTeamModalHtml(isOnboarding) {
                                             data-draft-idx="${idx}"
                                             value="${escapeHtml(member.name || '')}"
                                             placeholder="${escapeHtml(defaultPlaceholder)} — ${escapeHtml(t(lang, 'team.namePlaceholder'))}">
-                                        ${teamDraft.length > 1 ? `
+                                        ${teamDraft.length > MIN_TEAM_SIZE ? `
                                             <button class="btn btn-ghost btn-icon" data-action="draft-remove-member" data-member-id="${member.id}" title="Remove">
                                                 ${icon('trash')}
                                             </button>
@@ -1233,12 +1245,6 @@ function renderTeamModalHtml(isOnboarding) {
                             `;
                         }).join('')}
                     </div>
-
-                    ${isOnboarding ? `
-                        <p style="font-size:0.78rem;color:var(--text-muted);display:flex;align-items:center;gap:0.4rem;">
-                            ${icon('info')} <span>${t(lang, 'onboarding.tip')}</span>
-                        </p>
-                    ` : ''}
                 </div>
 
                 <div class="modal-footer">
@@ -1439,9 +1445,30 @@ function renderApp(ev) {
             </div>
         </main>
         <footer class="footer-shell">
-            <div class="page-shell">
+            <div class="page-shell footer-inner">
                 <div class="footer-tagline">${t(lang, 'footer.tagline')}</div>
                 <div class="footer-note">${t(lang, 'footer.note')}</div>
+                <div class="footer-repo-row">
+                    <a class="btn btn-secondary btn-sm github-star-btn"
+                        href="${GITHUB_REPO_URL}"
+                        target="_blank"
+                        rel="noopener noreferrer">
+                        ${icon('github', 'gh-icon')}
+                        ${icon('star', 'star-icon')}
+                        <span>${t(lang, 'actions.starOnGithub')}</span>
+                    </a>
+                </div>
+                <div class="footer-creators">
+                    <span class="footer-creators-label">${t(lang, 'footer.madeBy')}</span>
+                    <div class="footer-linkedin-list">
+                        ${CREATORS.map(c => `
+                            <a class="linkedin-link" href="${c.linkedin}" target="_blank" rel="noopener noreferrer">
+                                ${icon('linkedin', 'linkedin-icon')}
+                                <span>${escapeHtml(c.name)}</span>
+                            </a>
+                        `).join('')}
+                    </div>
+                </div>
             </div>
         </footer>
     `;
@@ -1556,14 +1583,21 @@ document.addEventListener('click', (e) => {
 
         case 'set-team-size': {
             const size = Number(target.dataset.size);
+            if (size !== MIN_TEAM_SIZE && size !== MAX_TEAM_SIZE) break;
             if (size < teamDraft.length) {
                 teamDraft = teamDraft.slice(0, size);
             } else if (size > teamDraft.length) {
                 const defaults = createDefaultStudents(size);
+                const existingIds = new Set(teamDraft.map(m => m.id));
                 for (let i = teamDraft.length; i < size; i++) {
+                    let nextId = defaults[i].id;
+                    while (existingIds.has(nextId)) {
+                        nextId = `s${Date.now().toString(36)}_${i}`;
+                    }
+                    existingIds.add(nextId);
                     teamDraft.push({
                         ...defaults[i],
-                        id: `s${Date.now().toString(36)}_${i}`
+                        id: nextId
                     });
                 }
             }
@@ -1571,21 +1605,8 @@ document.addEventListener('click', (e) => {
             break;
         }
 
-        case 'draft-add-member': {
-            if (teamDraft.length >= 8) break;
-            const nextIdx = teamDraft.length;
-            teamDraft.push({
-                id: `s${Date.now().toString(36)}_${nextIdx}`,
-                name: '',
-                colorId: STUDENT_COLORS[nextIdx % STUDENT_COLORS.length].id,
-                roles: ['dev']
-            });
-            renderModalOnly();
-            break;
-        }
-
         case 'draft-remove-member': {
-            if (teamDraft.length <= 1) break;
+            if (teamDraft.length <= MIN_TEAM_SIZE) break;
             const mid = target.dataset.memberId;
             teamDraft = teamDraft.filter(m => m.id !== mid);
             renderModalOnly();
@@ -1702,28 +1723,38 @@ document.addEventListener('click', (e) => {
             renderApp(evaluatePlan(state, state.lang));
             break;
 
-        case 'add-custom':
-            addCustomModule(target.dataset.customType);
-            break;
-
-        case 'remove-custom':
-            removeCustomModule(target.dataset.moduleId);
-            break;
-
         case 'alert-fix':
             applyAlertAction(target.dataset.fixType, target.dataset.moduleId);
             break;
 
         case 'focus-alerts': {
-            const banner = document.getElementById('alerts-banner');
-            if (banner) banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const ev = evaluatePlan(state, state.lang);
+            if (ev.hardAlertCount > 0) {
+                const banner = document.getElementById('alerts-banner');
+                if (banner) banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                break;
+            }
+            const failed = ev.readinessChecks.filter(c => !c.pass);
+            if (failed.length === 1 && failed[0].id === 'checklistProgress') {
+                state.ui.activeTab = 'mandatory';
+                commitAndRender(false);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                break;
+            }
+            if (failed.length === 1 && failed[0].id === 'rolesCovered') {
+                openTeamModal('team');
+                break;
+            }
+            state.ui.activeTab = 'analytics';
+            commitAndRender(false);
+            const audit = document.getElementById('readiness-audit-card');
+            if (audit) audit.scrollIntoView({ behavior: 'smooth', block: 'center' });
             break;
         }
 
         case 'reset-plan':
             if (window.confirm(t(state.lang, 'actions.resetConfirm'))) {
                 state.selections = {};
-                state.extraCustomModules = [];
                 state.customMeta = {};
                 commitAndRender(false);
                 showToast(t(state.lang, 'toasts.planReset'), 'success');
@@ -1733,7 +1764,11 @@ document.addEventListener('click', (e) => {
         case 'toggle-mandatory': {
             const id = target.dataset.itemId;
             const prev = state.mandatoryChecks[id] || { done: false, owners: [] };
-            state.mandatoryChecks[id] = { ...prev, done: !prev.done };
+            const nextDone = !prev.done;
+            state.mandatoryChecks[id] = {
+                done: nextDone,
+                owners: nextDone ? (prev.owners || []) : []
+            };
             commitAndRender(false);
             break;
         }
@@ -1742,10 +1777,18 @@ document.addEventListener('click', (e) => {
             const id = target.dataset.itemId;
             const sid = target.dataset.studentId;
             const prev = state.mandatoryChecks[id] || { done: false, owners: [] };
-            const owners = new Set(prev.owners || []);
-            if (owners.has(sid)) owners.delete(sid);
-            else owners.add(sid);
-            state.mandatoryChecks[id] = { ...prev, owners: Array.from(owners) };
+            const validIds = new Set(state.students.map(s => s.id));
+            const owners = new Set((prev.owners || []).filter(ownerId => validIds.has(ownerId)));
+            if (owners.has(sid)) {
+                owners.delete(sid);
+            } else {
+                owners.add(sid);
+            }
+            const nextOwners = Array.from(owners);
+            state.mandatoryChecks[id] = {
+                done: nextOwners.length > 0,
+                owners: nextOwners
+            };
             commitAndRender(false);
             break;
         }
