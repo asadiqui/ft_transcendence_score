@@ -254,13 +254,31 @@ export function exportPlanJson(state) {
 
 export function parseImportedJson(rawText) {
     const data = JSON.parse(rawText);
-    if (!data || !Array.isArray(data.students) || typeof data.selections !== 'object') {
+    
+    if (
+        !data ||
+        !Array.isArray(data.students) ||
+        !data.selections ||
+        typeof data.selections !== 'object' ||
+        Array.isArray(data.selections)
+    ) {
         throw new Error('Invalid plan schema');
     }
+
+    for (const [moduleId, owners] of Object.entries(data.selections)) {
+        if (
+            !Array.isArray(owners) ||
+            !owners.every(id => typeof id === 'string')
+        ) {
+            throw new Error(`Invalid owners for module: ${moduleId}`);
+        }
+    }
+
     return {
-        projectName: typeof data.projectName === 'string' ? data.projectName : '',
+        projectName: typeof data.projectName === 'string'
+            ? data.projectName : '',
         students: normalizeStudents(data.students),
-        selections: data.selections || {},
+        selections: data.selections,
         customMeta: data.customMeta || {},
         mandatoryChecks: data.mandatoryChecks || {}
     };
